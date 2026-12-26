@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>John-game VIP</title>
+<style>
+:root{--or:#ffcc33;--fond:#0d0720;--carte:#1b1038;--txt:#f5f1ff;--doux:#a99fd0}
+*{box-sizing:border-box}
+body{margin:0;font:16px system-ui,sans-serif;background:radial-gradient(circle at 50% 0,#3a1670,var(--fond) 60%) fixed;color:var(--txt)}
+main{max-width:520px;margin:auto;padding:14px}
+h1{text-align:center;color:var(--or);letter-spacing:2px;text-shadow:0 0 18px #ff9d00;margin:8px 0 14px}
+h3{margin:0 0 8px;color:var(--or)}
+.carte{background:var(--carte);border:1px solid #3d2a6e;border-radius:16px;padding:14px;margin-bottom:12px;overflow-x:auto}
+input,select,button,textarea{font:inherit;width:100%;padding:11px;margin:4px 0;border-radius:10px;border:1px solid #4a367f;background:#120a28;color:var(--txt)}
+button{background:linear-gradient(#ffdd66,#f59e0b);color:#2a1500;font-weight:700;border:0;cursor:pointer}
+button:disabled{opacity:.45}
+button.sec{background:#33225f;color:var(--txt)}
+input[type=checkbox]{width:auto;margin-right:8px}
+.rang{display:flex;gap:6px;flex-wrap:wrap}.rang>*{flex:1;min-width:70px}
+.cache{display:none!important}
+.info{color:var(--doux);font-size:13px}
+.roue{position:relative;max-width:380px;margin:10px auto}
+canvas{width:100%;display:block}
+#fleche{position:absolute;top:-4px;left:50%;margin-left:-15px;border:15px solid transparent;border-top:32px solid #fff;filter:drop-shadow(0 0 6px var(--or));z-index:2}
+#confettis{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+#resultat{text-align:center;font-size:22px;font-weight:800;min-height:32px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid #3d2a6e;text-align:left}
+a{color:var(--or)}
+#onglets>*{min-width:105px}h1{font-size:26px}
+#msg{position:fixed;bottom:12px;left:12px;right:12px;max-width:500px;margin:auto;background:#fff;color:#1b1038;padding:12px;border-radius:12px;display:none;z-index:10}
+</style>
+</head>
+<body>
+<main>
+<h1>★ JOHN-GAME VIP ★</h1>
+
+<section id="joueur">
+  <form class="carte" id="entree">
+    <input id="nom" placeholder="Ton nom" maxlength="60" required>
+    <input id="tel" type="tel" placeholder="Ton numéro WhatsApp" required>
+    <input id="code" inputmode="numeric" placeholder="Ton code" required>
+    <button>Entrer</button>
+  </form>
+  <div id="jeu" class="cache">
+    <div class="roue"><div id="fleche"></div><canvas id="roue" width="760" height="760"></canvas></div>
+    <div id="resultat"></div>
+    <button id="tourner">TOURNER</button>
+    <a id="reclamer" class="cache" target="_blank" rel="noopener"><button>📲 Réclamer sur WhatsApp</button></a>
+    <button class="sec" id="quitter">Changer de code</button>
+    <p class="info">Les lots n'ont pas tous les mêmes chances : les grands lots sont très rares.</p>
+  </div>
+</section>
+
+<section id="admin" class="cache">
+  <form class="carte" id="login"><input id="mdp" type="password" placeholder="Code admin" required><button>Connexion</button></form>
+  <div id="panneau" class="cache">
+    <div class="rang" id="onglets">
+      <button data-o="gen">Codes</button><button data-o="hist">Historique</button><button data-o="rang">Classement</button><button data-o="gains">Gains</button><button data-o="regl">Réglages</button>
+    </div>
+
+    <div data-page="gen">
+      <div class="carte">
+        <h3>Générer des codes</h3>
+        <label>Partie<select id="gKind"><option value="S">Simple</option><option value="V">3 mois</option><option value="G">Gratuit</option></select></label>
+        <div class="rang"><label>Nombre de codes<input id="gCount" type="number" min="1" value="1"></label><label>Tours par code<input id="gSpins" type="number" min="1" value="3"></label></div>
+        <label>Résultats programmés (facultatif)<input id="gPlan" placeholder="vide = tout au hasard"></label>
+        <div class="rang" id="boutonsPlan"></div>
+        <label><input type="checkbox" id="gLim">Limiter le nombre de codes par personne</label>
+        <div id="gLimBox" class="cache">
+          <label>Codes maximum par personne<input id="gLimit" type="number" min="1" value="1"></label>
+          <select id="gScope"><option value="lot">parmi les codes générés maintenant</option><option value="day">par jour (tous les codes)</option><option value="all">depuis toujours (tous les codes)</option></select>
+          <label><input type="checkbox" id="gDev" checked>Bloquer aussi le même téléphone avec un autre numéro</label>
+        </div>
+        <p class="info">Case décochée = illimité.</p>
+        <button id="generer">Générer</button>
+        <textarea id="gOut" rows="5" class="cache" readonly></textarea>
+      </div>
+      <div class="carte"><h3>Derniers codes</h3><button class="sec" id="voirCodes">Afficher</button><div id="listeCodes"></div></div>
+    </div>
+
+    <div data-page="hist" class="cache"><div class="carte"><h3>Chercher un numéro</h3><input id="hTel" type="tel" placeholder="Numéro du joueur"><button id="chercher">Chercher</button></div><div id="hOut"></div></div>
+    <div data-page="rang" class="cache"><div class="carte" id="rOut"></div></div>
+    <div data-page="gains" class="cache"><div class="carte" id="pOut"></div></div>
+
+    <div data-page="regl" class="cache">
+      <div class="carte">
+        <h3>Chances des tours au hasard (%)</h3><div class="rang" id="poids"></div><p class="info" id="total"></p>
+        <label>WhatsApp de l'admin (avec 226)<input id="wa" type="tel"></label>
+        <label><input type="checkbox" id="bind">Un code reste réservé au premier numéro qui l'utilise</label>
+        <button id="enreg">Enregistrer</button>
+      </div>
+      <div class="carte">
+        <h3>Sauvegarde</h3>
+        <button id="dl">Télécharger la sauvegarde</button>
+        <p class="info">Restaurer ou importer une sauvegarde (.json) :</p>
+        <input type="file" id="fichier" accept=".json">
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<canvas id="confettis"></canvas>
+<div id="msg"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const LABEL = {'0':'Perdu','00':'Perdu','R':'Rejoue','H':'Hasard','1J':'1 jour','2J':'2 jours','3J':'3 jours','5J':'5 jours','1S':'1 semaine','1M':'1 mois','2M':'2 mois','3M':'3 mois'};
+const PRIZE = r => !['0','00','R'].includes(r);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const date = t => +t ? new Date(+t).toLocaleString('fr-FR', {timeZone:'Africa/Ouagadougou'}) : '';
+const store = {get(k){try{return localStorage.getItem(k)}catch{return null}}, set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+let timer;
+function msg(t){const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(timer);timer=setTimeout(()=>m.style.display='none',4000)}
+let token='';
+async function api(url, data={}){
+  const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-token':token},body:JSON.stringify(data)});
+  const j = await r.json(); if(!r.ok) throw new Error(j.error); return j;
+}
+const guard = fn => async e => { if(e?.type==='submit') e.preventDefault(); try{ await fn(e) }catch(err){ msg(err.message) } };
+
+/* ---------- joueur ---------- */
+let dev = store.get('jg_dev');
+if(!dev){dev=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('jg_dev',dev)}
+['nom','tel'].forEach(k=>$('#'+k).value=store.get('jg_'+k)||'');
+let session, seg=[], angle=0, left=0, wa='', spinning=false, audio;
+const who = () => ({nom:$('#nom').value.trim(),tel:$('#tel').value.trim(),code:$('#code').value.trim(),dev});
+
+function wheel(t=0){
+  const c=$('#roue'),x=c.getContext('2d'),R=c.width/2,n=seg.length,a=2*Math.PI/n;
+  x.clearRect(0,0,c.width,c.height); x.save(); x.translate(R,R);
+  x.beginPath();x.arc(0,0,R-4,0,7);x.fillStyle='#8a5a00';x.fill();
+  x.save();x.rotate(angle);
+  seg.forEach((s,i)=>{
+    x.beginPath();x.moveTo(0,0);x.arc(0,0,R-42,i*a,(i+1)*a);
+    x.fillStyle=s==='R'?'#0e8f7e':PRIZE(s)?(i%2?'#e0218a':'#7b2ff7'):(i%2?'#23174a':'#3b2a70');x.fill();
+    x.strokeStyle='#ffcc33';x.lineWidth=3;x.stroke();
+    x.save();x.rotate((i+.5)*a);x.fillStyle='#fff';x.font='bold 30px system-ui';x.textAlign='right';x.textBaseline='middle';x.fillText(LABEL[s],R-60,0);x.restore();
+  });
+  x.restore();
+  for(let i=0;i<28;i++){const b=i*Math.PI/14,on=(i+Math.floor(t/(spinning?90:450)))%2;
+    x.beginPath();x.arc(Math.cos(b)*(R-23),Math.sin(b)*(R-23),9,0,7);x.fillStyle=on?'#fff6b0':'#b07a00';x.shadowColor='#ffd000';x.shadowBlur=on?22:0;x.fill()}
+  x.shadowBlur=0;x.beginPath();x.arc(0,0,66,0,7);x.fillStyle='#ffcc33';x.fill();x.fillStyle='#2a1500';x.font='bold 46px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('★',0,4);
+  x.restore();
+}
+(function loop(t){if(seg.length&&!spinning)wheel(t);requestAnimationFrame(loop)})(0);
+
+function beep(f,d=.04){try{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=.05;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch{}}
+function confetti(){
+  const c=$('#confettis'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const p=Array.from({length:160},()=>({x:Math.random()*c.width,y:-Math.random()*c.height,v:2+Math.random()*4,c:`hsl(${Math.random()*360},90%,60%)`}));
+  const start=performance.now();
+  (function f(t){x.clearRect(0,0,c.width,c.height);if(t-start>3500)return;p.forEach(q=>{q.y+=q.v;q.x+=Math.sin(q.y/30);x.fillStyle=q.c;x.fillRect(q.x,q.y,7,12)});requestAnimationFrame(f)})(start);
+}
+function animate(target){
+  return new Promise(done=>{
+    const n=seg.length,a=2*Math.PI/n,i=seg.indexOf(target);
+    const end=-Math.PI/2-(i+.5)*a+(Math.random()-.5)*a*.7, from=angle;
+    const delta=((end-from)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)+2*Math.PI*6, D=5500;
+    let start,last=-1;spinning=true;
+    requestAnimationFrame(function f(t){
+      start??=t;const k=Math.min(1,(t-start)/D);angle=from+delta*(1-Math.pow(1-k,4));
+      const tick=Math.floor(angle/a);if(tick!==last){last=tick;beep(700)}
+      wheel(t);if(k<1)requestAnimationFrame(f);else{spinning=false;done()}
+    });
+  });
+}
+const counter=()=>{$('#tourner').textContent=left?`TOURNER (${left.toLocaleString('fr-FR')} tour${left>1?'s':''})`:'Plus de tours';$('#tourner').disabled=!left};
+
+$('#entree').onsubmit=guard(async()=>{
+  const data=who(), r=await api('/api/check',data);
+  session=data;left=r.left;wa=r.whatsapp;seg=['0','1J','R','00','2J','0','3J','R','00','5J','1S','0','1M','2M','00','3M'];
+  store.set('jg_nom',data.nom);store.set('jg_tel',data.tel);
+  $('#entree').classList.add('cache');$('#jeu').classList.remove('cache');$('#resultat').textContent='';$('#reclamer').classList.add('cache');counter();
+});
+$('#tourner').onclick=guard(async()=>{
+  audio??=new (window.AudioContext||window.webkitAudioContext)();
+  $('#tourner').disabled=true;$('#quitter').disabled=true;$('#resultat').textContent='';
+  try{
+    const r=await api('/api/spin',session);
+    await animate(r.res);left=r.left;
+    $('#resultat').textContent=r.res==='R'?'🔁 Rejoue !':PRIZE(r.res)?`🎉 Gagné : ${LABEL[r.res]} !`:'😕 Perdu';
+    if(PRIZE(r.res)){confetti();[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.18),i*130));
+      const t=`🎉 *JOHN-GAME VIP*\n👤 ${session.nom}\n📞 ${session.tel}\n🔑 Code : ${session.code}\n🏆 Gain : ${LABEL[r.res]}\n🕒 ${date(r.t)}`;
+      $('#reclamer').href=`https://wa.me/${wa}?text=${encodeURIComponent(t)}`;$('#reclamer').classList.remove('cache')}
+  } finally { $('#quitter').disabled=false;counter() }
+});
+$('#quitter').onclick=()=>{$('#jeu').classList.add('cache');$('#entree').classList.remove('cache');$('#code').value=''};
+
+/* ---------- admin ---------- */
+const table=(head,rows)=>rows.length?`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table>`:'<p class="info">Rien à afficher.</p>';
+const paid=p=>!PRIZE(p.res)?'':p.paid?'✅ envoyé':`<button data-paid="${esc(p.id)}">Envoyé</button>`;
+function route(){const a=location.hash==='#admin'||location.pathname==='/admin';$('#admin').classList.toggle('cache',!a);$('#joueur').classList.toggle('cache',a)}
+addEventListener('hashchange',route);route();
+
+$('#login').onsubmit=guard(async()=>{token=(await api('/api/login',{code:$('#mdp').value})).token;$('#mdp').value='';$('#login').classList.add('cache');$('#panneau').classList.remove('cache')});
+
+async function showHistory(){
+  const tel=$('#hTel').value, h=await api('/api/admin/history',{tel});
+  $('#hOut').innerHTML=!h.plays.length?'<div class="carte">Aucune partie pour ce numéro.</div>':`
+  <div class="carte"><h3>${h.noms.map(esc).join(', ')}</h3>
+   <p>🔑 <b>${h.nbCodes}</b> code(s) · 🎉 <b>${h.gains}</b> gain(s) · 😕 <b>${h.pertes}</b> perte(s)</p>
+   ${h.autresNumeros.length?`<p>⚠️ Même téléphone : ${h.autresNumeros.map(esc).join(', ')}</p>`:''}
+   <div class="rang"><button class="sec" data-block="0">Bloquer</button><button class="sec" data-block="1">Débloquer</button></div></div>
+  <div class="carte"><h3>Ses codes</h3>${table(['Code','Tours','Restants'],h.codes.map(c=>[esc(c.code),c.tours??'-',c.restants]))}</div>
+  <div class="carte"><h3>Toutes ses parties</h3>${table(['Date et heure','Code','Nom','Résultat',''],h.plays.map(p=>[date(p.t),esc(p.code),esc(p.nom),LABEL[p.res],paid(p)]))}</div>`;
+}
+async function tab(o){
+  document.querySelectorAll('[data-page]').forEach(p=>p.classList.toggle('cache',p.dataset.page!==o));
+  if(o==='rang'){const r=await api('/api/admin/ranking');$('#rOut').innerHTML='<h3>Classement</h3>'+table(['#','Nom','Numéro','Codes','Gains','Pertes'],r.rows.map((x,i)=>[i+1,esc(x.nom),`<a href="#admin" data-tel="${esc(x.tel)}">${esc(x.tel)}</a>`,x.codes,x.gains,x.pertes]))}
+  if(o==='gains'||o==='regl'){const s=await api('/api/admin/stats');
+    if(o==='gains')$('#pOut').innerHTML='<h3>Gains à envoyer</h3>'+table(['Date','Joueur','Gain',''],s.pending.map(p=>[date(p.t),esc(p.nom)+'<br>'+esc(p.tel),LABEL[p.res],paid(p)]));
+    else{$('#poids').innerHTML=s.outcomes.map(k=>`<label>${k==='0'?'Perdu 0':k==='00'?'Perdu 00':LABEL[k]}<input type="number" min="0" step="any" data-w="${k}" value="${s.settings.weights[k]}"></label>`).join('');$('#wa').value=s.settings.whatsapp;$('#bind').checked=s.settings.bindCode;total()}}
+}
+function total(){$('#total').textContent='Total : '+[...document.querySelectorAll('[data-w]')].reduce((s,i)=>s+Number(i.value),0).toFixed(3)+' (100 = pourcentages exacts)'}
+$('#poids').oninput=total;
+$('#onglets').onclick=guard(async e=>{if(e.target.dataset.o)await tab(e.target.dataset.o)});
+$('#boutonsPlan').innerHTML=['0','R','H','1J','2J','3J','5J','1S','1M','2M','3M'].map(v=>`<button type="button" class="sec" data-v="${v}">${v==='0'?'Perdu':LABEL[v]}</button>`).join('')+'<button type="button" class="sec" data-v="">Effacer</button>';
+$('#boutonsPlan').onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;const i=$('#gPlan');i.value=v?(i.value?i.value+',':'')+v:''};
+$('#gLim').onchange=e=>$('#gLimBox').classList.toggle('cache',!e.target.checked);
+$('#generer').onclick=guard(async()=>{
+  const r=await api('/api/admin/generate',{kind:$('#gKind').value,count:$('#gCount').value,spins:$('#gSpins').value,plan:$('#gPlan').value,limit:$('#gLim').checked?$('#gLimit').value:0,scope:$('#gScope').value,byDevice:$('#gDev').checked});
+  $('#gOut').value=r.codes.join('\n');$('#gOut').classList.remove('cache');msg(r.codes.length+' code(s) créé(s)');
+});
+async function showCodes(){const r=await api('/api/admin/codes');$('#listeCodes').innerHTML=table(['Code','Restants','Limite',''],r.rows.map(c=>[esc(c.code),c.left+' / '+c.spins,c.limit||'∞',`<button class="sec" data-del="${esc(c.code)}">✕</button>`]))}
+$('#voirCodes').onclick=guard(showCodes);
+$('#chercher').onclick=guard(showHistory);
+$('#panneau').addEventListener('click',guard(async e=>{
+  const d=e.target.dataset;
+  if(d.tel){$('#hTel').value=d.tel;await tab('hist');await showHistory()}
+  if(d.paid){await api('/api/admin/paid',{id:d.paid});e.target.outerHTML='✅ envoyé'}
+  if(d.del&&confirm('Supprimer le code '+d.del+' ?')){await api('/api/admin/deleteCode',{code:d.del});await showCodes()}
+  if(d.block!==undefined){await api('/api/admin/block',{tel:$('#hTel').value,off:d.block==='1'});msg(d.block==='1'?'Débloqué':'Bloqué')}
+}));
+$('#enreg').onclick=guard(async()=>{const weights={};document.querySelectorAll('[data-w]').forEach(i=>weights[i.dataset.w]=i.value);await api('/api/admin/settings',{weights,whatsapp:$('#wa').value,bindCode:$('#bind').checked});msg('Enregistré')});
+$('#dl').onclick=guard(async()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(await api('/api/admin/backup'))],{type:'application/json'}));a.download='john-game-sauvegarde.json';a.click()});
+$('#fichier').onchange=guard(async e=>{const f=e.target.files[0];if(!f)return;const r=await api('/api/admin/import',JSON.parse(await f.text()));msg(`Importé : ${r.codes} codes, ${r.plays} parties`);e.target.value=''});
+</script>
+</body>
+</html>
